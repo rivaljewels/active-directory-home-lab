@@ -1,6 +1,7 @@
 # Active Directory Home Lab with Python Automation
 
 ![Platform](https://img.shields.io/badge/Platform-Windows_Server_2025-blue)
+![Client](https://img.shields.io/badge/Client-Windows_11-blue)
 ![Python](https://img.shields.io/badge/Python-3.14%2B-green)
 ![Tool](https://img.shields.io/badge/Tool-Active_Directory-orange)
 ![VM](https://img.shields.io/badge/VM-Microsoft_Azure-lightblue)
@@ -32,6 +33,7 @@ active-directory-home-lab/
 |---|---|
 | Microsoft Azure | Cloud VM hosting |
 | Windows Server 2025 | Domain Controller host OS |
+| Windows 11 | Client machine used to domain join CLIENT01 and test domain user login |
 | Active Directory Domain Services | User and resource management |
 | Python 3 | Automation scripting |
 | subprocess (built-in) | Calls PowerShell AD cmdlets from Python |
@@ -118,7 +120,7 @@ All other modules (`subprocess`, `csv`, `logging`, `argparse`, `datetime`) are p
 
 ---
 
-### Phase 7 — Domain Join Proof (Bonus)
+### Phase 7 — Domain Join Proof
 
 **Screenshot 14 — CLIENT01 System Properties showing it is a member of valdezlab.local**
 ![CLIENT01 Domain Join](screenshots/14_client01_domain_join.png)
@@ -201,7 +203,7 @@ python audit_ad_users.py --ou "OU=IT Department,DC=valdezlab,DC=local"
 6. Cloned this repository directly onto the VM from GitHub
 7. Ran `create_ad_users.py` to bulk-create 7 domain users from CSV
 8. Ran `audit_ad_users.py` to generate a department audit report
-9. Created a second VM (Windows 10), joined it to the domain, and logged in as a user created by the Python script
+9. Created a second VM (Windows 11), joined it to the domain, and logged in as a user created by the Python script
 
 ---
 
