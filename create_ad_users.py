@@ -1,12 +1,14 @@
 """
 create_ad_users.py
 ------------------
-Bulk-creates Active Directory users from a CSV file using the pyad library.
-Designed to run ON the Windows Server Domain Controller VM.
+Bulk-creates Active Directory users from a CSV file.
+Uses Python subprocess to call PowerShell AD cmdlets directly,
+which is a reliable and common pattern in real sysadmin environments.
 
 Requirements:
-    pip install pyad
-    Must be run as a Domain Admin user on the DC.
+    - Must be run on the Domain Controller
+    - Run PowerShell as Administrator
+    - RSAT Active Directory module must be available (default on DC)
 
 Usage:
     python create_ad_users.py --csv users.csv --ou "OU=IT Department,DC=valdezlab,DC=local"
@@ -15,17 +17,8 @@ Usage:
 import csv
 import logging
 import argparse
+import subprocess
 from datetime import datetime
-
-# Try to import pyad (only works on Windows with AD access)
-try:
-    import pyad.aduser as aduser
-    import pyad.adcontainer as adcontainer
-    import pyad.pyadexceptions as pyadexceptions
-    AD_AVAILABLE = True
-except ImportError:
-    AD_AVAILABLE = False
-    print("[WARNING] pyad not found. Running in DEMO mode — no users will be created.")
 
 # Logging setup
 log_filename = f"ad_user_creation_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
@@ -44,9 +37,6 @@ DEFAULT_OU       = "OU=IT Department,DC=valdezlab,DC=local"
 
 
 def load_users_from_csv(filepath):
-    """Read user records from CSV.
-    Expected columns: FirstName, LastName, Username, Department, Email
-    """
     users = []
     with open(filepath, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -57,45 +47,47 @@ def load_users_from_csv(filepath):
 
 
 def create_user(user, ou_path):
-    """
-    Creates a single AD user inside the specified OU.
-    Returns True on success, False on failure.
-    """
-    username   = user["Username"]
     first      = user["FirstName"]
     last       = user["LastName"]
+    username   = user["Username"]
     department = user.get("Department", "General")
     email      = user.get("Email", f"{username}@valdezlab.local")
+    upn        = f"{username}@valdezlab.local"
+    fullname   = f"{first} {last}"
 
-    if not AD_AVAILABLE:
-        # Demo mode: log what would happen without connecting to AD
-        logger.info(f"[DEMO] Would create: {first} {last}  |  Login: {username}  |  Dept: {department}")
-        return True
+    ps_command = (
+        f"New-ADUser "
+        f"-Name '{fullname}' "
+        f"-GivenName '{first}' "
+        f"-Surname '{last}' "
+        f"-SamAccountName '{username}' "
+        f"-UserPrincipalName '{upn}' "
+        f"-Department '{department}' "
+        f"-EmailAddress '{email}' "
+        f"-AccountPassword (ConvertTo-SecureString '{DEFAULT_PASSWORD}' -AsPlainText -Force) "
+        f"-ChangePasswordAtLogon $true "
+        f"-Enabled $true "
+        f"-Path '{ou_path}'"
+    )
 
     try:
-        ou = adcontainer.ADContainer.from_dn(ou_path)
-        new_user = aduser.ADUser.create(
-            username,
-            ou,
-            password=DEFAULT_PASSWORD,
-            optional_attributes={
-                "givenName":         first,
-                "sn":                last,
-                "displayName":       f"{first} {last}",
-                "department":        department,
-                "mail":              email,
-                "userPrincipalName": f"{username}@valdezlab.local",
-            }
+        result = subprocess.run(
+            ["powershell", "-Command", ps_command],
+            capture_output=True,
+            text=True
         )
-        new_user.force_pwd_change_on_login()  # Require password change at first login
-        new_user.enable()                     # Accounts are disabled by default in pyad
 
-        logger.info(f"[SUCCESS] Created user: {first} {last}  (login: {username})")
-        return True
+        if result.returncode == 0:
+            logger.info(f"[SUCCESS] Created user: {fullname}  (login: {username})")
+            return True
+        else:
+            error = result.stderr.strip().replace("\r\n", " ")
+            if "already exists" in error.lower():
+                logger.warning(f"[SKIPPED] User '{username}' already exists in AD")
+            else:
+                logger.error(f"[FAILED]  Could not create '{username}': {error}")
+            return False
 
-    except pyadexceptions.invalidResults as e:
-        logger.error(f"[FAILED]  User '{username}' already exists or invalid data: {e}")
-        return False
     except Exception as e:
         logger.error(f"[FAILED]  Unexpected error creating '{username}': {e}")
         return False
@@ -114,7 +106,6 @@ def main():
     logger.info("=" * 60)
 
     users = load_users_from_csv(args.csv)
-
     success_count = 0
     fail_count    = 0
 
