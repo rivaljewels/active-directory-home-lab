@@ -5,7 +5,7 @@ Pulls all Active Directory users and exports a CSV audit report.
 Also prints a summary table broken down by department.
 
 Requirements:
-    pip install pyad pandas tabulate
+    pip install pywin32
 
 Usage:
     python audit_ad_users.py --ou "OU=IT Department,DC=valdezlab,DC=local"
