@@ -1,13 +1,15 @@
 # Active Directory Home Lab with Python Automation
 
-![Platform](https://img.shields.io/badge/Platform-Windows_Server_2022_/_Windows_11-blue)
-![Python](https://img.shields.io/badge/Python-3.10%2B-green)
+![Platform](https://img.shields.io/badge/Platform-Windows_Server_2025-blue)
+![Python](https://img.shields.io/badge/Python-3.14%2B-green)
 ![Tool](https://img.shields.io/badge/Tool-Active_Directory-orange)
 ![VM](https://img.shields.io/badge/VM-Microsoft_Azure-lightblue)
 
 ## Overview
 
-A fully functional Active Directory home lab built on a Windows Server 2019 virtual machine hosted on Microsoft Azure, extended with Python automation scripts for bulk user management and audit reporting. This project demonstrates the core skills used daily in IT support and systems administration roles — from provisioning cloud infrastructure to automating repetitive AD tasks with Python.
+A fully functional Active Directory home lab built on a Windows Server 2025 virtual machine hosted on Microsoft Azure, extended with Python automation scripts for bulk user management and audit reporting. This project demonstrates the core skills used daily in IT support and systems administration roles — from provisioning cloud infrastructure to automating repetitive AD tasks with Python.
+
+The user creation script uses Python's `subprocess` module to call PowerShell's native `New-ADUser` cmdlet, which mirrors how real sysadmin automation scripts are written in enterprise environments.
 
 ---
 
@@ -15,7 +17,7 @@ A fully functional Active Directory home lab built on a Windows Server 2019 virt
 
 ```
 active-directory-home-lab/
-├── create_ad_users.py       # Bulk user creation from CSV
+├── create_ad_users.py       # Bulk user creation via PowerShell subprocess
 ├── audit_ad_users.py        # User audit report generator
 ├── users.csv                # Sample user input data
 ├── screenshots/             # Lab documentation screenshots
@@ -29,12 +31,25 @@ active-directory-home-lab/
 | Technology | Purpose |
 |---|---|
 | Microsoft Azure | Cloud VM hosting |
-| Windows Server 2019 | Domain Controller host OS |
+| Windows Server 2025 | Domain Controller host OS |
 | Active Directory Domain Services | User and resource management |
 | Python 3 | Automation scripting |
-| pyad | Python library for AD interaction |
-| CSV | User data input/output format |
+| subprocess (built-in) | Calls PowerShell AD cmdlets from Python |
+| csv / logging (built-in) | Data handling and audit logging |
+| pywin32 | Windows API bindings required by the AD environment |
 | Git / GitHub | Version control and portfolio hosting |
+
+---
+
+## Installation
+
+Only one external library needs to be installed on the Domain Controller VM:
+
+```bash
+pip install pywin32
+```
+
+All other modules (`subprocess`, `csv`, `logging`, `argparse`, `datetime`) are part of Python's standard library.
 
 ---
 
@@ -72,21 +87,21 @@ active-directory-home-lab/
 
 ### Phase 4 — Python Setup on the VM
 
-**Screenshot 7 — Command Prompt showing python --version and pip install pyad completing successfully**
+**Screenshot 7 — Command Prompt showing python --version and pip install pywin32 completing successfully**
 ![Python Install](screenshots/07_python_install.png)
 
 ---
 
 ### Phase 5 — GitHub Clone on the VM
 
-**Screenshot 8 — Command Prompt showing dir output with all project files cloned from GitHub**
+**Screenshot 8 — PowerShell showing dir output with all project files cloned from GitHub**
 ![GitHub Clone](screenshots/08_github_clone_dir.png)
 
 ---
 
 ### Phase 6 — Python Scripts in Action
 
-**Screenshot 9 — Command Prompt showing create_ad_users.py output with SUCCESS lines for each user**
+**Screenshot 9 — PowerShell showing create_ad_users.py output with SUCCESS lines for all 7 users**
 ![Create Users Script Output](screenshots/09_create_users_output.png)
 
 **Screenshot 10 — The generated .log file opened in Notepad showing timestamped creation entries**
@@ -95,7 +110,7 @@ active-directory-home-lab/
 **Screenshot 11 — Active Directory Users and Computers showing all 7 users populated in IT Department by the script**
 ![AD Users Created by Script](screenshots/11_ad_users_created.png)
 
-**Screenshot 12 — Command Prompt showing audit_ad_users.py department summary table**
+**Screenshot 12 — PowerShell showing audit_ad_users.py department summary table**
 ![Audit Script Output](screenshots/12_audit_script_output.png)
 
 **Screenshot 13 — The generated CSV audit report opened in Excel**
@@ -120,7 +135,7 @@ active-directory-home-lab/
 
 ### `create_ad_users.py` — Bulk User Creation
 
-Reads a CSV file of users and automatically creates Active Directory accounts, sets a temporary password, requires a password change at first login, and logs every action to a timestamped log file.
+Reads a CSV file of users and automatically creates Active Directory accounts using Python's `subprocess` module to call PowerShell's `New-ADUser` cmdlet. Sets a temporary password, requires a password change at first login, and logs every action to a timestamped log file.
 
 **How to run (on the Domain Controller):**
 ```bash
@@ -135,35 +150,54 @@ John,Smith,jsmith,IT Support,jsmith@valdezlab.local
 
 **What it does:**
 - Reads each row from the CSV
-- Creates the AD user account in the specified Organizational Unit
-- Sets display name, department, and email attributes
+- Calls PowerShell's New-ADUser cmdlet via subprocess for each user
+- Sets display name, department, UPN, and email attributes
 - Forces a password change at first login
-- Logs all results to a `.log` file with timestamps
+- Handles already-existing users gracefully with a SKIPPED warning
+- Logs all results to a timestamped `.log` file
 
 ---
 
 ### `audit_ad_users.py` — User Audit Report
 
-Queries Active Directory for all users and produces a CSV export plus a console summary broken down by department and account status.
+Queries Active Directory for all users in the specified OU and produces a CSV export plus a formatted console summary broken down by department and account status. Handles edge cases where users have no department assigned.
 
 **How to run:**
 ```bash
 python audit_ad_users.py --ou "OU=IT Department,DC=valdezlab,DC=local"
 ```
 
-**Output:**
-- A timestamped CSV file: `ad_audit_report_YYYYMMDD_HHMMSS.csv`
-- A formatted department summary printed to the console
+**Sample output:**
+```
+==================================================
+  ACTIVE DIRECTORY USER AUDIT SUMMARY
+==================================================
+  Total users found : 8
+  Enabled accounts  : 8
+  Disabled accounts : 0
+--------------------------------------------------
+  Department                 Total   Enabled
+--------------------------------------------------
+  Finance                        2         2
+  HR                             2         2
+  IT Support                     3         3
+  Unknown                        1         1
+==================================================
+```
+
+**Output files:**
+- A timestamped CSV: `ad_audit_report_YYYYMMDD_HHMMSS.csv`
+- Formatted department summary printed to the console
 
 ---
 
 ## Lab Setup Summary
 
-1. Provisioned a Windows Server 2019 VM on Microsoft Azure (Standard_B2s)
+1. Provisioned a Windows Server 2025 VM on Microsoft Azure (Standard_B2s)
 2. Installed Active Directory Domain Services via Server Manager
 3. Promoted the server to a Domain Controller for `valdezlab.local`
 4. Created an Organizational Unit called IT Department
-5. Installed Python 3 and pyad library on the VM
+5. Installed Python 3 and pywin32 on the VM
 6. Cloned this repository directly onto the VM from GitHub
 7. Ran `create_ad_users.py` to bulk-create 7 domain users from CSV
 8. Ran `audit_ad_users.py` to generate a department audit report
@@ -174,12 +208,12 @@ python audit_ad_users.py --ou "OU=IT Department,DC=valdezlab,DC=local"
 ## What I Learned
 
 - How to provision and manage virtual machines in Microsoft Azure
-- How to install and configure Active Directory Domain Services on Windows Server 2019
+- How to install and configure Active Directory Domain Services on Windows Server 2025
 - The structure of Active Directory: domains, Organizational Units, users, and groups
-- How to write Python scripts that automate repetitive IT administration tasks
+- How to automate AD tasks using Python's subprocess module to call PowerShell cmdlets
+- How to handle real-world edge cases in scripts (None values, missing fields, duplicate users)
 - The importance of logging and audit trails in enterprise IT environments
 - How to join a Windows workstation to an Active Directory domain
-- How to authenticate as a domain user and verify domain membership
 - Version control with Git and GitHub for IT project documentation
 
 ---

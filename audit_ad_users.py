@@ -82,7 +82,7 @@ def print_summary(users):
     enabled_counts = {}
 
     for u in users:
-        dept = u.get("Department", "Unknown")
+        dept = u.get("Department") or "Unknown"
         dept_counts[dept]   = dept_counts.get(dept, 0) + 1
         if u.get("Enabled"):
             enabled_counts[dept] = enabled_counts.get(dept, 0) + 1
@@ -96,7 +96,7 @@ def print_summary(users):
     print("-" * 50)
     print(f"  {'Department':<25} {'Total':>6}  {'Enabled':>8}")
     print("-" * 50)
-    for dept, total in sorted(dept_counts.items()):
+    for dept, total in sorted(dept_counts.items(), key=lambda x: x[0] or ""):
         enabled = enabled_counts.get(dept, 0)
         print(f"  {dept:<25} {total:>6}  {enabled:>8}")
     print("=" * 50 + "\n")
