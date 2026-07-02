@@ -1,6 +1,6 @@
 # Active Directory Home Lab with Python Automation
 
-![Platform](https://img.shields.io/badge/Platform-Windows_Server_2019-blue)
+![Platform](https://img.shields.io/badge/Platform-Windows_Server_2022_/_Windows_11-blue)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-green)
 ![Tool](https://img.shields.io/badge/Tool-Active_Directory-orange)
 ![VM](https://img.shields.io/badge/VM-Microsoft_Azure-lightblue)
